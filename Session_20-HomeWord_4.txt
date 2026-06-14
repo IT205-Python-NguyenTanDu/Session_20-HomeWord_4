@@ -1,0 +1,297 @@
+# PHÂN TÍCH THIẾT KẾ HỆ THỐNG QUẢN LÝ ĐỘI HÌNH & QUỸ LƯƠNG RIKKEI ESPORTS
+
+## 1. Refactoring Plan (Clean Code & PEP 8)
+
+### Nguyên tắc 1: Đặt tên theo chuẩn snake_case
+
+* Tên biến, hàm sử dụng chữ thường và dấu gạch dưới.
+* Ví dụ:
+
+  * display_roster()
+  * sign_player()
+  * update_player_status()
+  * generate_payroll_report()
+
+Mục đích:
+
+* Dễ đọc.
+* Tuân thủ chuẩn PEP 8.
+
+---
+
+### Nguyên tắc 2: Hàm chỉ thực hiện một nhiệm vụ (Single Responsibility Principle)
+
+Mỗi chức năng nghiệp vụ được tách thành một hàm riêng:
+
+* display_roster() → Hiển thị đội hình.
+* sign_player() → Chiêu mộ tuyển thủ.
+* update_player_status() → Cập nhật thông tin tuyển thủ.
+* generate_payroll_report() → Báo cáo quỹ lương.
+* calculate_actual_pay() → Tính lương thực nhận.
+
+Mục đích:
+
+* Dễ bảo trì.
+* Dễ kiểm thử (Unit Test).
+
+---
+
+### Nguyên tắc 3: Sử dụng Docstring cho hàm
+
+Ví dụ:
+
+def calculate_actual_pay(player_dict):
+"""
+Tính lương thực nhận của tuyển thủ.
+Active nhận 100%.
+Benched nhận 50%.
+"""
+
+Mục đích:
+
+* Tăng khả năng đọc hiểu mã nguồn.
+* Hỗ trợ IDE và tài liệu tự động.
+
+---
+
+### Nguyên tắc 4: Tránh Magic Number
+
+Không ghi trực tiếp:
+
+salary * 0.5
+
+Có thể dùng:
+
+BENCHED_RATE = 0.5
+
+Mục đích:
+
+* Dễ thay đổi quy tắc nghiệp vụ sau này.
+
+---
+
+### Nguyên tắc 5: Xử lý ngoại lệ rõ ràng
+
+Sử dụng:
+
+* try...except ValueError
+* try...except KeyError
+
+Mục đích:
+
+* Tránh chương trình bị crash.
+* Cải thiện trải nghiệm người dùng.
+
+---
+
+## 2. Logging Strategy
+
+### Tên file log
+
+roster_app.log
+
+### Mức log sử dụng
+
+INFO:
+
+* Xem đội hình.
+* Chiêu mộ thành công.
+* Cập nhật thành công.
+* Tạo báo cáo lương.
+
+WARNING:
+
+* Trùng mã tuyển thủ.
+* Mã tuyển thủ không tồn tại.
+* Nhập lương không hợp lệ.
+
+ERROR:
+
+* Thiếu dữ liệu tuyển thủ.
+* Thiếu key khi xử lý báo cáo.
+
+### Cấu hình Logging
+
+logging.basicConfig(
+filename="roster_app.log",
+level=logging.INFO,
+format="[%(asctime)s] - [%(levelname)s] - %(message)s"
+)
+
+### Ví dụ log
+
+[2026-06-04 09:10:15,123] - [INFO] - Coach viewed the team roster.
+
+[2026-06-04 09:13:10,678] - [WARNING] - Failed to sign player - Invalid salary input
+
+[2026-06-04 09:20:12,555] - [ERROR] - Missing key while generating payroll report: 'salary'
+
+---
+
+## 3. Phân tích hàm update_player_status(roster_list)
+
+### Input
+
+roster_list
+
+Kiểu dữ liệu:
+
+list[dict]
+
+Ví dụ:
+
+[
+{
+"player_id": "P01",
+"name": "Faker",
+"role": "Mid Lane",
+"salary": 5000.0,
+"status": "Active"
+}
+]
+
+---
+
+### Output
+
+Không trả về giá trị.
+
+(None)
+
+Hàm cập nhật trực tiếp dữ liệu bên trong roster_list.
+
+---
+
+### Exceptions (Các lỗi có thể xảy ra & Cách bẫy)
+
+1. Mã tuyển thủ không tồn tại
+
+Ví dụ:
+
+P99
+
+Xử lý:
+
+* Hiển thị thông báo lỗi.
+* Ghi log WARNING.
+* Kết thúc chức năng.
+
+---
+
+2. Nhập lương là chữ
+
+Ví dụ:
+
+năm nghìn
+
+Xử lý:
+
+try:
+salary = float(input_salary)
+except ValueError:
+
+* Hiển thị thông báo yêu cầu nhập lại.
+* Ghi log WARNING.
+
+---
+
+3. Nhập lương âm hoặc bằng 0
+
+Ví dụ:
+
+-3000
+0
+
+Xử lý:
+
+* Kiểm tra salary <= 0.
+* Yêu cầu nhập lại cho đến khi hợp lệ.
+
+---
+
+4. Thiếu dữ liệu tuyển thủ
+
+Ví dụ thiếu key:
+
+salary
+status
+
+Xử lý:
+
+try:
+...
+except KeyError:
+
+* Ghi log ERROR.
+* Không làm chương trình bị sập.
+
+---
+
+## 4. Pseudocode (Mã giả)
+
+FUNCTION update_player_status(roster_list)
+
+```
+HIỂN THỊ tiêu đề chức năng
+
+NHẬP player_id
+
+CHUẨN HÓA:
+    strip()
+    upper()
+
+TÌM tuyển thủ trong roster_list
+
+IF không tìm thấy THEN
+    THÔNG BÁO lỗi
+    GHI WARNING LOG
+    RETURN
+END IF
+
+HIỂN THỊ thông tin tuyển thủ
+
+HIỂN THỊ menu cập nhật
+
+NHẬP lựa chọn
+
+IF lựa chọn = 1 THEN
+
+    LẶP
+
+        NHẬP lương mới
+
+        TRY
+            chuyển sang float
+
+            IF lương <= 0 THEN
+                thông báo lỗi
+                tiếp tục nhập
+            END IF
+
+            cập nhật lương
+
+            ghi INFO LOG
+
+            THOÁT vòng lặp
+
+        EXCEPT ValueError
+
+            thông báo lỗi
+            ghi WARNING LOG
+
+    END LẶP
+
+ELSE IF lựa chọn = 2 THEN
+
+    HIỂN THỊ danh sách trạng thái
+
+    NHẬP trạng thái mới
+
+    CẬP NHẬT trạng thái
+
+    GHI INFO LOG
+
+END IF
+```
+
+END FUNCTION
